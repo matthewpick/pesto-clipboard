@@ -66,9 +66,9 @@ class FloatingPanel: NSPanel {
 
     // MARK: - Show/Hide
 
-    func showPanel() {
+    func showPanel(statusItemFrame: NSRect? = nil) {
         previousApp = NSWorkspace.shared.frontmostApplication
-        positionNearMouse()
+        applyPopupPosition(statusItemFrame: statusItemFrame)
         makeKeyAndOrderFront(nil)
 
         if let hosting = hostingView {
@@ -90,24 +90,58 @@ class FloatingPanel: NSPanel {
 
     // MARK: - Positioning
 
-    private func positionNearMouse() {
-        let mouseLocation = NSEvent.mouseLocation
+    private func applyPopupPosition(statusItemFrame: NSRect?) {
+        let size = frame.size
+        let mouse = NSEvent.mouseLocation
+        // anchor picks the screen to clamp to; origin is where the panel's bottom-left goes
+        let anchor: NSPoint
+        let origin: NSPoint
 
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) }) ?? NSScreen.main else {
+        switch SettingsManager.shared.popupPosition {
+        case .cursor:
+            anchor = mouse
+            origin = NSPoint(x: mouse.x, y: mouse.y - size.height)
+        case .menuBarIcon:
+            let icon = statusItemFrame ?? NSRect(origin: mouse, size: .zero)
+            anchor = NSPoint(x: icon.midX, y: icon.minY)
+            origin = NSPoint(x: icon.midX - size.width / 2, y: icon.minY - size.height)
+        case .windowCenter:
+            let target = frontmostWindowFrame() ?? NSScreen.main?.visibleFrame ?? .zero
+            anchor = NSPoint(x: target.midX, y: target.midY)
+            origin = NSPoint(x: target.midX - size.width / 2, y: target.midY - size.height / 2)
+        case .screenCenter:
+            let target = NSScreen.main?.visibleFrame ?? .zero
+            anchor = NSPoint(x: target.midX, y: target.midY)
+            origin = NSPoint(x: target.midX - size.width / 2, y: target.midY - size.height / 2)
+        case .lastPosition:
+            anchor = NSPoint(x: frame.midX, y: frame.midY)
+            origin = frame.origin
+        }
+
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(anchor) }) ?? NSScreen.main else {
             return
         }
 
         let screenFrame = screen.visibleFrame
-        let panelWidth = frame.width
-        let panelHeight = frame.height
-
-        var x = mouseLocation.x
-        var y = mouseLocation.y - panelHeight
-
-        x = max(screenFrame.minX, min(x, screenFrame.maxX - panelWidth))
-        y = max(screenFrame.minY, min(y, screenFrame.maxY - panelHeight))
-
+        let x = max(screenFrame.minX, min(origin.x, screenFrame.maxX - size.width))
+        let y = max(screenFrame.minY, min(origin.y, screenFrame.maxY - size.height))
         setFrameOrigin(NSPoint(x: x, y: y))
+    }
+
+    /// Frame of the previous app's frontmost window, in AppKit screen coordinates
+    private func frontmostWindowFrame() -> NSRect? {
+        guard let pid = previousApp?.processIdentifier,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]],
+              let window = windows.first(where: {
+                  ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0
+              }),
+              let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
+              let bounds = CGRect(dictionaryRepresentation: boundsDict),
+              let primaryScreen = NSScreen.screens.first
+        else { return nil }
+
+        // CGWindow bounds have a top-left origin on the primary screen; AppKit uses bottom-left
+        return NSRect(x: bounds.minX, y: primaryScreen.frame.maxY - bounds.maxY, width: bounds.width, height: bounds.height)
     }
 
     private func centerOnScreen() {

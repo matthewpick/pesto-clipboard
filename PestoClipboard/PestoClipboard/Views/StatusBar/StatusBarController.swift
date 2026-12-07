@@ -126,7 +126,7 @@ class StatusBarController {
 
     func showPanel() {
         historyManager.fetchItems()
-        panel.showPanel()
+        panel.showPanel(statusItemFrame: statusItem.button?.window?.frame)
         AppEventBus.shared.showHistoryPanel()
     }
 

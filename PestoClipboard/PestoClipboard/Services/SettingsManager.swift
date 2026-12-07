@@ -36,6 +36,10 @@ class SettingsManager: ObservableObject {
         didSet { UserDefaults.standard.set(useTransparentBackground, forKey: "useTransparentBackground") }
     }
 
+    @Published var popupPosition: PopupPosition {
+        didSet { UserDefaults.standard.set(popupPosition.rawValue, forKey: "popupPosition") }
+    }
+
     // MARK: - Storage Settings
 
     @Published var captureText: Bool {
@@ -96,6 +100,26 @@ class SettingsManager: ObservableObject {
         }
     }
 
+    // MARK: - Popup Position
+
+    enum PopupPosition: String, CaseIterable {
+        case cursor
+        case menuBarIcon
+        case windowCenter
+        case screenCenter
+        case lastPosition
+
+        var localizedName: String {
+            switch self {
+            case .cursor: return String(localized: "Cursor")
+            case .menuBarIcon: return String(localized: "Menu Bar Icon")
+            case .windowCenter: return String(localized: "Center of Window")
+            case .screenCenter: return String(localized: "Center of Screen")
+            case .lastPosition: return String(localized: "Last Position")
+            }
+        }
+    }
+
     // MARK: - Auto-Delete Interval
 
     enum AutoDeleteInterval: String, CaseIterable {
@@ -152,6 +176,9 @@ class SettingsManager: ObservableObject {
 
         let sortRaw = UserDefaults.standard.string(forKey: "sortOrder") ?? SortOrder.recentlyUsed.rawValue
         self.sortOrder = SortOrder(rawValue: sortRaw) ?? .recentlyUsed
+
+        let popupRaw = UserDefaults.standard.string(forKey: "popupPosition") ?? PopupPosition.cursor.rawValue
+        self.popupPosition = PopupPosition(rawValue: popupRaw) ?? .cursor
 
         let autoDeleteRaw = UserDefaults.standard.string(forKey: "autoDeleteInterval") ?? AutoDeleteInterval.never.rawValue
         self.autoDeleteInterval = AutoDeleteInterval(rawValue: autoDeleteRaw) ?? .never

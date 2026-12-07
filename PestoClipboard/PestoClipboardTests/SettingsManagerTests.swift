@@ -25,6 +25,16 @@ struct SettingsManagerTests {
         #expect(allCases.contains(.dateAdded))
     }
 
+    // MARK: - PopupPosition Enum Tests
+
+    @Test func popupPositionRoundTripsRawValue() {
+        for position in SettingsManager.PopupPosition.allCases {
+            #expect(SettingsManager.PopupPosition(rawValue: position.rawValue) == position)
+        }
+        #expect(SettingsManager.PopupPosition(rawValue: "Invalid") == nil)
+        #expect(SettingsManager.PopupPosition.allCases.count == 5)
+    }
+
     // MARK: - Singleton Tests
 
     @Test func sharedInstanceExists() {

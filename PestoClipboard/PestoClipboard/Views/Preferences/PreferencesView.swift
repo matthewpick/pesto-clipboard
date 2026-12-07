@@ -102,6 +102,21 @@ struct GeneralSettingsView: View {
                         subtitle: "Use a glass effect for the clipboard panel",
                         isOn: $settings.useTransparentBackground
                     )
+
+                    HStack {
+                        Text("Popup position:")
+                            .frame(width: 120, alignment: .leading)
+
+                        Picker("", selection: $settings.popupPosition) {
+                            ForEach(SettingsManager.PopupPosition.allCases, id: \.self) { position in
+                                Text(position.localizedName).tag(position)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 180)
+
+                        Spacer()
+                    }
                 }
 
                 // Setup Section

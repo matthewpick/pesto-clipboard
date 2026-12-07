@@ -128,12 +128,13 @@ class FloatingPanel: NSPanel {
         setFrameOrigin(NSPoint(x: x, y: y))
     }
 
-    /// Frame of the previous app's frontmost window, in AppKit screen coordinates
+    /// Frame of the frontmost window not owned by Pesto, in AppKit screen coordinates.
+    /// Our own windows are skipped so an open Preferences window doesn't become the target.
     private func frontmostWindowFrame() -> NSRect? {
-        guard let pid = previousApp?.processIdentifier,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]],
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]],
               let window = windows.first(where: {
-                  ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0
+                  ($0[kCGWindowOwnerPID as String] as? pid_t) != ownPID && ($0[kCGWindowLayer as String] as? Int) == 0
               }),
               let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
               let bounds = CGRect(dictionaryRepresentation: boundsDict),

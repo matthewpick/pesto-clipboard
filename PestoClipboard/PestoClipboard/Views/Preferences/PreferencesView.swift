@@ -309,6 +309,8 @@ struct AppRow: View {
 struct HistorySettingsView: View {
     @ObservedObject private var settings = SettingsManager.shared
     @State private var showingClearConfirmation = false
+    /// nil clears every type; text includes rich text, matching the "Text" capture setting
+    @State private var clearTypes: [ClipboardItemType]? = nil
 
     var body: some View {
         ScrollView {
@@ -390,15 +392,26 @@ struct HistorySettingsView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
 
-                        Button(role: .destructive) {
-                            showingClearConfirmation = true
-                        } label: {
-                            HStack {
-                                Image(systemName: "trash.fill")
-                                Text("Clear All History")
+                        HStack {
+                            Picker("", selection: $clearTypes) {
+                                Text("All Types").tag([ClipboardItemType]?.none)
+                                Text("Text").tag([ClipboardItemType]?.some([.text, .rtf]))
+                                Text("Images").tag([ClipboardItemType]?.some([.image]))
+                                Text("Files").tag([ClipboardItemType]?.some([.file]))
                             }
+                            .labelsHidden()
+                            .frame(width: 140)
+
+                            Button(role: .destructive) {
+                                showingClearConfirmation = true
+                            } label: {
+                                HStack {
+                                    Image(systemName: "trash.fill")
+                                    Text("Clear History")
+                                }
+                            }
+                            .buttonStyle(.bordered)
                         }
-                        .buttonStyle(.bordered)
                     }
                 }
 
@@ -410,10 +423,10 @@ struct HistorySettingsView: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .confirmationDialog("Clear History", isPresented: $showingClearConfirmation) {
             Button("Clear History (Keep Starred)", role: .destructive) {
-                settings.clearHistory(includeStarred: false)
+                settings.clearHistory(includeStarred: false, types: clearTypes)
             }
             Button("Clear Everything (Including Starred)", role: .destructive) {
-                settings.clearHistory(includeStarred: true)
+                settings.clearHistory(includeStarred: true, types: clearTypes)
             }
             Button("Cancel", role: .cancel) { }
         } message: {

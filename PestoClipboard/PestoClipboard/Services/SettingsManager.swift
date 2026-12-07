@@ -159,8 +159,11 @@ class SettingsManager: ObservableObject {
 
     // MARK: - Actions
 
-    func clearHistory(includeStarred: Bool = false) {
-        if includeStarred {
+    /// `types` nil clears every type.
+    func clearHistory(includeStarred: Bool = false, types: [ClipboardItemType]? = nil) {
+        if let types {
+            historyManager?.clearItems(ofTypes: types, includeStarred: includeStarred)
+        } else if includeStarred {
             historyManager?.clearAllIncludingStarred()
         } else {
             historyManager?.clearAll()

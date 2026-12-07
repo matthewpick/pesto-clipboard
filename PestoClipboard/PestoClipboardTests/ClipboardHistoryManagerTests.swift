@@ -153,6 +153,22 @@ struct ClipboardHistoryManagerTests {
         #expect(manager.items.count == 0)
     }
 
+    @Test func clearItemsOfTypeOnlyRemovesThatType() {
+        let manager = createManager()
+
+        manager.addTextItem("text")
+        manager.addImageItem(imageData: Data([1, 2, 3]), thumbnailData: nil)
+        manager.addImageItem(imageData: Data([4, 5, 6]), thumbnailData: nil)
+        manager.addFileItem(urls: [URL(fileURLWithPath: "/tmp/a.txt")])
+        manager.togglePin(manager.items.first { $0.contentType == ClipboardItemType.image.rawValue }!)
+
+        manager.clearItems(ofTypes: [.image], includeStarred: false)
+        #expect(manager.items.map(\.contentType).sorted() == ["file", "image", "text"], "unpinned image removed, pinned image kept")
+
+        manager.clearItems(ofTypes: [.image], includeStarred: true)
+        #expect(manager.items.map(\.contentType).sorted() == ["file", "text"])
+    }
+
     // Regression: clearAll used to iterate the in-memory `items` array, which an
     // active search narrows to just the matches — so clearing history from
     // Preferences while a search was typed in the panel left the rest behind.

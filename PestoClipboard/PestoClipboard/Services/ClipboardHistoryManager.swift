@@ -21,6 +21,7 @@ protocol ClipboardHistoryManaging: AnyObject {
     func deleteItems(at offsets: IndexSet)
     func clearAll()
     func clearAllIncludingStarred()
+    func clearItems(ofTypes types: [ClipboardItemType], includeStarred: Bool)
 }
 
 // MARK: - Implementation
@@ -262,6 +263,13 @@ class ClipboardHistoryManager: ObservableObject, ClipboardHistoryManaging {
 
     func clearAllIncludingStarred() {
         deleteAll(predicate: nil)
+    }
+
+    func clearItems(ofTypes types: [ClipboardItemType], includeStarred: Bool) {
+        let typePredicate = NSPredicate(format: "contentType IN %@", types.map(\.rawValue))
+        deleteAll(predicate: includeStarred
+            ? typePredicate
+            : NSCompoundPredicate(andPredicateWithSubpredicates: [typePredicate, NSPredicate(format: "isPinned == NO")]))
     }
 
     private func deleteAll(predicate: NSPredicate?) {

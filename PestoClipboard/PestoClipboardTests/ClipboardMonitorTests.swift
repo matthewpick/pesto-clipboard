@@ -81,6 +81,8 @@ final class MockClipboardHistoryManager: ClipboardHistoryManaging {
         clearAllIncludingStarredCalled = true
     }
 
+    func clearItems(ofTypes types: [ClipboardItemType], includeStarred: Bool) {}
+
     // MARK: - Test Helpers
 
     func reset() {
